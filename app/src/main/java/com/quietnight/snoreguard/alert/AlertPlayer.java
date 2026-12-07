@@ -31,7 +31,7 @@ public final class AlertPlayer {
 
     public static void fire(Context ctx, int eventType, int strength, int vibrationMode,
                             boolean vibrate, boolean tone, boolean wearable,
-                            boolean wearableSilent, String reason) {
+                            boolean wearableSilent, boolean wearableLongBuzz, String reason) {
         int alertLevel = escalatingLevel(strength, vibrationMode);
         if (vibrate) {
             playVibration(ctx, alertLevel);
@@ -40,7 +40,8 @@ public final class AlertPlayer {
             beep(ctx, strength);
         }
         if (wearable) {
-            WearableBeacon.remind(ctx, eventType, strength, reason, wearableSilent, alertLevel);
+            WearableBeacon.remind(ctx, eventType, strength, reason, wearableSilent,
+                    wearableLongBuzz, alertLevel);
         }
     }
 

@@ -42,8 +42,8 @@ public class SettingsActivity extends Activity {
     private SeekBar sbNoise, sbCooldown;
     private TextView tvNoiseLabel, tvCooldownLabel, btnScheduleStart, btnScheduleEnd,
             tvScheduleSummary;
-    private Switch swVibrate, swTone, swWearable, swWearableSilent, swAutoStart, swAutoStop,
-            swKeepClips;
+    private Switch swVibrate, swTone, swWearable, swWearableSilent, swWearableLong,
+            swAutoStart, swAutoStop, swKeepClips;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,6 +65,7 @@ public class SettingsActivity extends Activity {
         swTone = findViewById(R.id.swTone);
         swWearable = findViewById(R.id.swWearable);
         swWearableSilent = findViewById(R.id.swWearableSilent);
+        swWearableLong = findViewById(R.id.swWearableLong);
         swAutoStart = findViewById(R.id.swAutoStart);
         swAutoStop = findViewById(R.id.swAutoStop);
         swKeepClips = findViewById(R.id.swKeepClips);
@@ -106,7 +107,8 @@ public class SettingsActivity extends Activity {
                     || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                     == PackageManager.PERMISSION_GRANTED;
             if (granted) {
-                WearableBeacon.test(this, prefs.wearableSilent(), prefs.vibrationMode());
+                WearableBeacon.test(this, prefs.wearableSilent(),
+                        prefs.wearableLongBuzz(), prefs.vibrationMode());
                 Toast.makeText(this, "通知权限已开启，测试通知已发送", Toast.LENGTH_LONG).show();
             } else {
                 Toast.makeText(this, "没有通知权限，手环无法收到提醒", Toast.LENGTH_LONG).show();
@@ -136,6 +138,7 @@ public class SettingsActivity extends Activity {
         swTone.setChecked(prefs.tone());
         swWearable.setChecked(prefs.wearable());
         swWearableSilent.setChecked(prefs.wearableSilent());
+        swWearableLong.setChecked(prefs.wearableLongBuzz());
         swAutoStart.setChecked(prefs.scheduleAutoStartEnabled());
         swAutoStop.setChecked(prefs.scheduleAutoStopEnabled());
         swKeepClips.setChecked(prefs.keepClips());
@@ -205,6 +208,7 @@ public class SettingsActivity extends Activity {
         swTone.setOnCheckedChangeListener((b, checked) -> prefs.setTone(checked));
         swWearable.setOnCheckedChangeListener((b, checked) -> prefs.setWearable(checked));
         swWearableSilent.setOnCheckedChangeListener((b, checked) -> prefs.setWearableSilent(checked));
+        swWearableLong.setOnCheckedChangeListener((b, checked) -> prefs.setWearableLongBuzz(checked));
         swKeepClips.setOnCheckedChangeListener((b, checked) -> prefs.setKeepClips(checked));
         rgClipLength.setOnCheckedChangeListener((group, checkedId) -> {
             if (binding) {
@@ -270,7 +274,8 @@ public class SettingsActivity extends Activity {
                 Toast.makeText(this, "请先允许通知，再点一次测试", Toast.LENGTH_LONG).show();
                 return;
             }
-            WearableBeacon.test(this, prefs.wearableSilent(), prefs.vibrationMode());
+            WearableBeacon.test(this, prefs.wearableSilent(),
+                    prefs.wearableLongBuzz(), prefs.vibrationMode());
             Toast.makeText(this, "已发送测试通知，看手腕是否振动", Toast.LENGTH_LONG).show();
         });
 

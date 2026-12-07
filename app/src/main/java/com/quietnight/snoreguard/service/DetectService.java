@@ -208,7 +208,8 @@ public class DetectService extends Service implements AudioEngine.Callback {
         }
 
         AlertPlayer.fire(this, f.triggerType, f.strength, prefs.vibrationMode(),
-                prefs.vibrate(), prefs.tone(), prefs.wearable(), prefs.wearableSilent(), reason);
+                prefs.vibrate(), prefs.tone(), prefs.wearable(), prefs.wearableSilent(),
+                prefs.wearableLongBuzz(), reason);
 
         final int type = f.triggerType == 1 ? Live.EVENT_SNORE : Live.EVENT_NOISE;
         final float dbfs = f.dbfs;

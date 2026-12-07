@@ -81,13 +81,22 @@ public final class WearableBeacon {
      * @param silent true 时手机端完全静音，只有手环振动
      */
     public static void remind(Context ctx, int eventType, int strength, String reason,
-                              boolean silent, int level) {
+                              boolean silent, boolean longBuzz, int level) {
         cancelBurst();
         Context appContext = ctx.getApplicationContext();
-        long[] offsets = level <= 1
-                ? new long[]{0L, 2_600L}
-                : (level == 2 ? new long[]{0L, 1_800L, 3_600L}
-                : new long[]{0L, 1_500L, 3_000L, 4_800L});
+        long[] offsets;
+        if (longBuzz) {
+            offsets = level <= 1
+                    ? new long[]{0L, 600L, 1_200L}
+                    : (level == 2
+                    ? new long[]{0L, 500L, 1_000L, 1_500L, 2_000L}
+                    : new long[]{0L, 420L, 840L, 1_260L, 1_680L, 2_100L, 2_520L, 2_940L});
+        } else {
+            offsets = level <= 1
+                    ? new long[]{0L, 2_600L}
+                    : (level == 2 ? new long[]{0L, 1_800L, 3_600L}
+                    : new long[]{0L, 1_500L, 3_000L, 4_800L});
+        }
         Runnable burst = new Runnable() {
             private int index;
 
@@ -161,9 +170,9 @@ public final class WearableBeacon {
     }
 
     /** 设置页里的"测试手环"按钮 */
-    public static void test(Context ctx, boolean silent, int vibrationMode) {
+    public static void test(Context ctx, boolean silent, boolean longBuzz, int vibrationMode) {
         remind(ctx, Live.EVENT_SNORE, 2,
                 "如果你手腕上有振动，说明手环转发已生效 ✓",
-                silent, Math.max(1, Math.min(3, vibrationMode + 1)));
+                silent, longBuzz, Math.max(1, Math.min(3, vibrationMode + 1)));
     }
 }

@@ -411,6 +411,16 @@
             android:textColor="@color/text"
             android:textSize="15sp" />
 
+        <Switch
+            android:id="@+id/swWearableLong"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="手环长震模式（密集通知近似连续振动）"
+            android:textColor="@color/text"
+            android:textSize="15sp" />
+
         <TextView
             style="@style/Text.Section"
             android:layout_width="wrap_content"

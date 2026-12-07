@@ -98,6 +98,14 @@ public class Prefs {
         sp.edit().putBoolean("wearable_silent", v).apply();
     }
 
+    public boolean wearableLongBuzz() {
+        return sp.getBoolean("wearable_long_buzz", true);
+    }
+
+    public void setWearableLongBuzz(boolean enabled) {
+        sp.edit().putBoolean("wearable_long_buzz", enabled).apply();
+    }
+
     public int vibrationMode() {
         return sp.getInt("vibration_mode", VIB_STANDARD);
     }
