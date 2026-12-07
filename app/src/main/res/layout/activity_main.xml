@@ -112,13 +112,47 @@
             android:textColor="@color/text"
             android:textSize="17sp" />
 
-        <Button
-            android:id="@+id/btnQuickSettings"
-            style="@style/Btn.Tonal"
+        <LinearLayout
+            android:id="@+id/quickSettingsCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="提醒强度：标准 · 定时守护未启用" />
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:orientation="vertical"
+            android:paddingLeft="18dp"
+            android:paddingTop="14dp"
+            android:paddingRight="18dp"
+            android:paddingBottom="14dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="提醒与定时"
+                android:textColor="@color/brand"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvQuickTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="标准提醒 · 未启用自动结束"
+                android:textColor="@color/text"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvQuickSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="轻 / 标准 / 强 · 点此调整"
+                android:textColor="@color/text_dim"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"

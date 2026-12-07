@@ -9,7 +9,7 @@ import android.os.Process;
 import com.quietnight.snoreguard.data.Prefs;
 
 /**
- * 麦克风采集线程：固定 16kHz / 单声道 / 16bit，每 100ms 交一帧给检测器。
+ * 麦克风采集线程：固定 8kHz / 单声道 / 16bit，每 100ms 交一帧给检测器。
  */
 public class AudioEngine {
 

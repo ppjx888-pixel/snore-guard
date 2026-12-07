@@ -5,9 +5,9 @@ import com.quietnight.snoreguard.data.Prefs;
 /**
  * 鼾声 / 噪音判定核心。
  *
- * 每 100ms 处理一帧 16kHz 单声道 PCM：
+ * 每 100ms 处理一帧 8kHz 单声道 PCM：
  *  1) 时域 RMS → dBFS（相对满刻度，负值）
- *  2) Hann 窗 + 2048 点 FFT → 低频(40~300Hz)能量占比、主频
+ *  2) 先按响度筛选，仅对可能触发的帧执行 Hann 窗 + 1024 点 FFT
  *  3) 过零率 ZCR → 区分鼾声（低频周期性）与说话/摩擦/电视声（高频宽带）
  *  4) 与自适应底噪基线比较，连续 3 帧（300ms）满足才判定，触发后进入冷却期
  *
@@ -15,17 +15,17 @@ import com.quietnight.snoreguard.data.Prefs;
  */
 public class SnoreDetector {
 
-    public static final int SAMPLE_RATE = 16000;
+    public static final int SAMPLE_RATE = 8000;
     /** 每帧样本数 = 100ms */
-    public static final int FRAME = 1600;
-    private static final int FFT_N = 2048;
+    public static final int FRAME = 800;
+    private static final int FFT_N = 1024;
     private static final float BIN_HZ = (float) SAMPLE_RATE / FFT_N; // 7.8125
     private static final int CONFIRM_FRAMES = 3;
 
     private static final int LOW_BIN_FROM = 5;    // ~39Hz
     private static final int LOW_BIN_TO = 38;     // ~297Hz 低频能量统计范围
     private static final int PEAK_BIN_TO = 48;    // ~375Hz 主频搜索上限
-    private static final int HIGH_BIN_TO = 508;   // ~3.9kHz
+    private static final int HIGH_BIN_TO = 448;   // ~3.5kHz
 
     /** 判定结果回调 */
     public interface Listener {
@@ -109,7 +109,41 @@ public class SnoreDetector {
         f.dbfs = dbfs;
         f.zcr = (float) crossings / Math.max(1, n);
 
-        // ---------- 2. 频谱 ----------
+        // ---------- 2. 自适应底噪与节能预筛选 ----------
+        if (!baselineLearned) {
+            baseline = dbfs;
+            baselineLearned = true;
+        } else if (dbfs < baseline) {
+            baseline += (dbfs - baseline) * 0.20f;   // 快速下探
+        } else {
+            baseline += (dbfs - baseline) * 0.002f;  // 缓慢上浮，避免把持续噪音当底噪
+        }
+        baseline = Math.max(-95f, Math.min(-15f, baseline));
+        f.baselineDb = baseline;
+        f.excessDb = dbfs - baseline;
+
+        if (frameIndex % 300 == 0) {
+            prefs.setBaselineDb(baseline);
+        }
+
+        float excessThr = prefs.excessThreshold();
+        int mode = prefs.mode();
+        boolean snoreEnabled = mode != Prefs.MODE_NOISE;
+        boolean noiseEnabled = mode != Prefs.MODE_SNORE;
+        float triggerFloor = snoreEnabled && noiseEnabled
+                ? Math.min(excessThr, prefs.noiseThreshold())
+                : (snoreEnabled ? excessThr : prefs.noiseThreshold());
+
+        // 安静帧无需做 FFT，这是整夜耗电最大的一项。
+        if (f.excessDb < triggerFloor - 1.5f) {
+            candidateRun = 0;
+            noiseRun = 0;
+            f.snoreCandidate = false;
+            f.noiseHit = false;
+            return f;
+        }
+
+        // ---------- 3. 频谱 ----------
         int copy = Math.min(n, FFT_N);
         for (int i = 0; i < FFT_N; i++) {
             if (i < copy) {
@@ -142,33 +176,12 @@ public class SnoreDetector {
         // 数值噪声可能让"主频"落在毫无能量的 bin 上，加个相对门限
         f.peakHz = (bestMag > highE * 1e-4) ? bestBin * BIN_HZ : 0f;
 
-        // ---------- 3. 自适应底噪 ----------
-        if (!baselineLearned) {
-            baseline = dbfs;
-            baselineLearned = true;
-        } else if (dbfs < baseline) {
-            baseline += (dbfs - baseline) * 0.20f;   // 快速下探
-        } else {
-            baseline += (dbfs - baseline) * 0.002f;  // 缓慢上浮，避免把持续噪音当底噪
-        }
-        baseline = Math.max(-95f, Math.min(-15f, baseline));
-        f.baselineDb = baseline;
-        f.excessDb = dbfs - baseline;
-
-        if (frameIndex % 300 == 0) {
-            prefs.setBaselineDb(baseline);
-        }
-
         // ---------- 4. 判定 ----------
-        float excessThr = prefs.excessThreshold();
         boolean loud = f.excessDb >= excessThr;
         boolean lowFreq = f.lowRatio >= 0.50f && f.peakHz >= 35f && f.peakHz <= 380f;
         boolean lowZcr = f.zcr <= 0.18f;
 
         boolean snoreCandidate = loud && lowFreq && lowZcr;
-        boolean snoreEnabled = prefs.mode() != Prefs.MODE_NOISE;
-        boolean noiseEnabled = prefs.mode() != Prefs.MODE_SNORE;
-
         f.snoreCandidate = snoreCandidate && snoreEnabled;
 
         if (f.snoreCandidate) {

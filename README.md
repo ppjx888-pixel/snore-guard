@@ -5,8 +5,8 @@
 无账号、无网络请求、无后端，所有数据只存在本机 SQLite。
 工程**零第三方依赖**（纯 Android framework API，Java + XML），APK 约 75 KB。
 
-> 当前版本：**v1.3**
-> 现成安装包：`SnoreGuard-v1.3-debug.apk`（debug 签名，可直接 `adb install`）
+> 当前版本：**v1.4**
+> 现成安装包：`SnoreGuard-v1.4-debug.apk`（debug 签名，可直接 `adb install`）
 > 版本更新见 `CHANGELOG.md`。
 
 ---
@@ -27,10 +27,10 @@
 
 ## 检测原理
 
-每 100 ms 取一帧 16 kHz 单声道 PCM：
+每 100 ms 取一帧 8 kHz 单声道 PCM：
 
 1. **RMS → dBFS**：相对满刻度的响度。
-2. **Hann 窗 + 2048 点 FFT**：计算 40–300 Hz 低频能量占比与主频。
+2. **响度预筛选 + 按需 FFT**：安静帧跳过频谱计算；可能触发时才执行 Hann 窗和 1024 点 FFT。
 3. **过零率 ZCR**：鼾声是低频周期性振动（ZCR 很低），说话/摩擦是宽带高频（ZCR 高）。
 4. **自适应底噪**：底噪快速下探、缓慢上浮，得到"超出底噪多少 dB"。
 5. **判定**：超出灵敏度门限 **且** 低频占比 ≥ 50% **且** 主频在 35–380 Hz **且** ZCR ≤ 0.18，连续 3 帧（300 ms）成立才触发，触发后进入冷却期。
@@ -92,7 +92,7 @@ export JAVA_HOME=/path/to/jdk17
 - **提示音与麦克风存在自激风险**：已通过"播放时静音采集"规避，但若外放音量极大仍可能残留。
 - **手环振动依赖厂商 App 的通知转发**，延迟约 1–3 秒；被系统清理后台后可能失效。
 - **dBFS ≠ 真实分贝**，无法与"60 分贝"这类绝对值对标。
-- 整夜录音会耗电（约 5–10%/小时），建议插电。
+- 连续录音仍会耗电，实际耗电因手机麦克风、系统和后台策略而异，长时间使用建议插电。
 
 ## 工程结构
 
@@ -102,9 +102,9 @@ app/src/main/java/com/quietnight/snoreguard/
 ├── HistoryActivity.java       记录与统计
 ├── SettingsActivity.java      提醒强度、独立定时、灵敏度、阈值与手环设置
 ├── audio/
-│   ├── AudioEngine.java       16kHz 采集线程
+│   ├── AudioEngine.java       8kHz 采集线程
 │   ├── SnoreDetector.java     鼾声判定核心
-│   └── Fft.java               2048 点 radix-2 FFT
+│   └── Fft.java               1024 点 radix-2 FFT
 ├── service/DetectService.java 前台服务 + 唤醒锁 + 通知
 ├── alert/
 │   ├── AlertPlayer.java       振动波形 + 提示音
@@ -125,6 +125,15 @@ app/src/main/java/com/quietnight/snoreguard/
 - 音频只在内存中处理，**不保存录音文件**，只保存"时间 + 响度 + 时长"。
 - 记录可随时在「设置 → 清空全部记录」删除。
 - Android 系统云备份与设备迁移已明确禁用。
+
+## v1.4 更新
+
+- 首页“提醒强度”区域改为独立信息卡，避免长文字挤在两行按钮里。
+- 首页信息卡会同时显示当前手机/手环档位、手环轮数及自动启停状态。
+- 音频采样率从 16 kHz 降到 8 kHz，仍完整覆盖鼾声所需的 40–300 Hz 频段。
+- 每帧先按时域响度筛选，只有接近触发门限时才执行 FFT。
+- 安静环境不再每 100 ms 计算频谱，显著减少整夜持续 CPU 运算。
+- 首页实时状态刷新从每秒 4 次降到每秒 2 次。
 
 ## v1.3 更新
 

@@ -11,6 +11,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -32,7 +33,9 @@ public class MainActivity extends Activity {
 
     private Prefs prefs;
     private Switch switchOn;
-    private TextView tvState, tvDb, tvDetail, tvAlert, tvError, tvTip, btnQuickSettings;
+    private TextView tvState, tvDb, tvDetail, tvAlert, tvError, tvTip,
+            tvQuickTitle, tvQuickSubtitle;
+    private View quickSettingsCard;
     private ProgressBar barLevel;
 
     private boolean binding;
@@ -42,7 +45,7 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             refresh();
-            ui.postDelayed(this, 250);
+            ui.postDelayed(this, 500);
         }
     };
 
@@ -59,7 +62,9 @@ public class MainActivity extends Activity {
         tvAlert = findViewById(R.id.tvAlert);
         tvError = findViewById(R.id.tvError);
         tvTip = findViewById(R.id.tvTip);
-        btnQuickSettings = findViewById(R.id.btnQuickSettings);
+        quickSettingsCard = findViewById(R.id.quickSettingsCard);
+        tvQuickTitle = findViewById(R.id.tvQuickTitle);
+        tvQuickSubtitle = findViewById(R.id.tvQuickSubtitle);
         barLevel = findViewById(R.id.barLevel);
 
         switchOn.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -77,7 +82,7 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(this, HistoryActivity.class)));
         findViewById(R.id.btnSettings).setOnClickListener(v ->
                 startActivity(new Intent(this, SettingsActivity.class)));
-        btnQuickSettings.setOnClickListener(v ->
+        quickSettingsCard.setOnClickListener(v ->
                 startActivity(new Intent(this, SettingsActivity.class)));
 
         tvTip.setOnClickListener(v -> requestIgnoreBattery());
@@ -188,7 +193,9 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         boolean running = Live.running;
-        syncSwitch();
+        if (switchOn.isChecked() != running) {
+            syncSwitch();
+        }
 
         if (running) {
             tvState.setText("守护中 · 已持续监听");
@@ -230,8 +237,13 @@ public class MainActivity extends Activity {
     }
 
     private void updateQuickSettings() {
-        String level = prefs.vibrationMode() == Prefs.VIB_GENTLE ? "轻"
-                : prefs.vibrationMode() == Prefs.VIB_STRONG ? "强" : "标准";
+        int vibrationMode = prefs.vibrationMode();
+        String level = vibrationMode == Prefs.VIB_GENTLE ? "轻"
+                : vibrationMode == Prefs.VIB_STRONG ? "强" : "标准";
+        int wearableRounds = vibrationMode == Prefs.VIB_GENTLE ? 2
+                : (vibrationMode == Prefs.VIB_STRONG ? 4 : 3);
+        tvQuickTitle.setText(level + "提醒 · 手环 " + wearableRounds + " 轮");
+
         StringBuilder schedule = new StringBuilder();
         if (prefs.scheduleAutoStartEnabled()) {
             schedule.append("开 ")
@@ -251,10 +263,10 @@ public class MainActivity extends Activity {
             schedule.append("计时 ").append(prefs.timerStopMinutes()).append(" 分钟");
         }
         if (schedule.length() == 0) {
-            schedule.append("未启用");
+            tvQuickSubtitle.setText("自动启停与计时关闭未启用 · 点此调整");
+        } else {
+            tvQuickSubtitle.setText(schedule + " · 点此调整");
         }
-        btnQuickSettings.setText("提醒强度：" + level + " · 自动启停/计时：" + schedule
-                + "  点此调整");
     }
 
     private void updateTip() {
