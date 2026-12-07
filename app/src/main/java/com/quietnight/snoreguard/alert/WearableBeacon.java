@@ -8,6 +8,8 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 
 import com.quietnight.snoreguard.R;
@@ -29,6 +31,8 @@ public final class WearableBeacon {
     private static final String SILENT_CHANNEL_ID = "band_relay_silent_v2";
     private static final String ALERT_CHANNEL_ID = "band_relay_alert_v2";
     private static final AtomicInteger counter = new AtomicInteger(100);
+    private static final Handler HANDLER = new Handler(Looper.getMainLooper());
+    private static Runnable pendingBurst;
 
     private WearableBeacon() {
     }
@@ -76,7 +80,39 @@ public final class WearableBeacon {
      *
      * @param silent true 时手机端完全静音，只有手环振动
      */
-    public static void ping(Context ctx, int eventType, int strength, String reason, boolean silent) {
+    public static void remind(Context ctx, int eventType, int strength, String reason,
+                              boolean silent, int level) {
+        cancelBurst();
+        Context appContext = ctx.getApplicationContext();
+        long[] offsets = level <= 1
+                ? new long[]{0L, 2_600L}
+                : (level == 2 ? new long[]{0L, 1_800L, 3_600L}
+                : new long[]{0L, 1_500L, 3_000L, 4_800L});
+        Runnable burst = new Runnable() {
+            private int index;
+
+            @Override
+            public void run() {
+                sendOne(appContext, eventType, strength, reason, silent, index + 1, offsets.length);
+                index++;
+                if (index < offsets.length) {
+                    HANDLER.postDelayed(this, offsets[index] - offsets[index - 1]);
+                }
+            }
+        };
+        pendingBurst = burst;
+        HANDLER.post(burst);
+    }
+
+    public static void cancelBurst() {
+        if (pendingBurst != null) {
+            HANDLER.removeCallbacks(pendingBurst);
+            pendingBurst = null;
+        }
+    }
+
+    private static void sendOne(Context ctx, int eventType, int strength, String reason,
+                                boolean silent, int sequence, int total) {
         ensureChannel(ctx);
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) {
@@ -93,6 +129,9 @@ public final class WearableBeacon {
             title = strength >= 3 ? "环境噪音较响，请留意" : "检测到环境噪音";
         } else {
             title = strength >= 3 ? "鼾声较响，请调整睡姿" : "检测到鼾声";
+        }
+        if (total > 1) {
+            title += "（" + sequence + "/" + total + "）";
         }
         String text = reason == null || reason.isEmpty() ? "轻推一下就好～" : reason;
         String channelId = silent ? SILENT_CHANNEL_ID : ALERT_CHANNEL_ID;
@@ -122,7 +161,9 @@ public final class WearableBeacon {
     }
 
     /** 设置页里的"测试手环"按钮 */
-    public static void test(Context ctx, boolean silent) {
-        ping(ctx, Live.EVENT_SNORE, 2, "如果你手腕上有振动，说明手环转发已生效 ✓", silent);
+    public static void test(Context ctx, boolean silent, int vibrationMode) {
+        remind(ctx, Live.EVENT_SNORE, 2,
+                "如果你手腕上有振动，说明手环转发已生效 ✓",
+                silent, Math.max(1, Math.min(3, vibrationMode + 1)));
     }
 }

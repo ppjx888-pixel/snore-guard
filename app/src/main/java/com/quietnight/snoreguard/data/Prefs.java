@@ -107,12 +107,22 @@ public class Prefs {
     }
 
     // ---------- 定时守护 ----------
-    public boolean scheduleEnabled() {
-        return sp.getBoolean("schedule_enabled", false);
+    public boolean scheduleAutoStartEnabled() {
+        return sp.getBoolean("schedule_auto_start",
+                sp.getBoolean("schedule_enabled", false));
     }
 
-    public void setScheduleEnabled(boolean enabled) {
-        sp.edit().putBoolean("schedule_enabled", enabled).apply();
+    public void setScheduleAutoStartEnabled(boolean enabled) {
+        sp.edit().putBoolean("schedule_auto_start", enabled).apply();
+    }
+
+    public boolean scheduleAutoStopEnabled() {
+        return sp.getBoolean("schedule_auto_stop",
+                sp.getBoolean("schedule_enabled", false));
+    }
+
+    public void setScheduleAutoStopEnabled(boolean enabled) {
+        sp.edit().putBoolean("schedule_auto_stop", enabled).apply();
     }
 
     public int scheduleStartMinute() {
@@ -129,6 +139,23 @@ public class Prefs {
 
     public void setScheduleEndMinute(int minute) {
         sp.edit().putInt("schedule_end_minute", minute).apply();
+    }
+
+    /** 0 表示不按本次运行时长自动结束。 */
+    public int timerStopMinutes() {
+        return sp.getInt("timer_stop_minutes", 0);
+    }
+
+    public void setTimerStopMinutes(int minutes) {
+        sp.edit().putInt("timer_stop_minutes", Math.max(0, minutes)).apply();
+    }
+
+    public long timerDeadlineElapsed() {
+        return sp.getLong("timer_deadline_elapsed", 0L);
+    }
+
+    public void setTimerDeadlineElapsed(long deadline) {
+        sp.edit().putLong("timer_deadline_elapsed", Math.max(0L, deadline)).apply();
     }
 
     public String scheduleLastError() {

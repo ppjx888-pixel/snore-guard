@@ -24,6 +24,7 @@ import com.quietnight.snoreguard.alert.WearableBeacon;
 import com.quietnight.snoreguard.data.Db;
 import com.quietnight.snoreguard.data.Prefs;
 import com.quietnight.snoreguard.schedule.ScheduleManager;
+import com.quietnight.snoreguard.util.Live;
 
 import java.util.Locale;
 
@@ -36,11 +37,11 @@ public class SettingsActivity extends Activity {
     private boolean binding;
     private boolean waitingForExactAlarm;
 
-    private RadioGroup rgSens, rgMode, rgVibration;
+    private RadioGroup rgSens, rgMode, rgVibration, rgTimerStop;
     private SeekBar sbNoise, sbCooldown;
     private TextView tvNoiseLabel, tvCooldownLabel, btnScheduleStart, btnScheduleEnd,
             tvScheduleSummary;
-    private Switch swVibrate, swTone, swWearable, swWearableSilent, swSchedule;
+    private Switch swVibrate, swTone, swWearable, swWearableSilent, swAutoStart, swAutoStop;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,6 +53,7 @@ public class SettingsActivity extends Activity {
         rgSens = findViewById(R.id.rgSens);
         rgMode = findViewById(R.id.rgMode);
         rgVibration = findViewById(R.id.rgVibration);
+        rgTimerStop = findViewById(R.id.rgTimerStop);
         sbNoise = findViewById(R.id.sbNoise);
         sbCooldown = findViewById(R.id.sbCooldown);
         tvNoiseLabel = findViewById(R.id.tvNoiseLabel);
@@ -60,7 +62,8 @@ public class SettingsActivity extends Activity {
         swTone = findViewById(R.id.swTone);
         swWearable = findViewById(R.id.swWearable);
         swWearableSilent = findViewById(R.id.swWearableSilent);
-        swSchedule = findViewById(R.id.swSchedule);
+        swAutoStart = findViewById(R.id.swAutoStart);
+        swAutoStop = findViewById(R.id.swAutoStop);
         btnScheduleStart = findViewById(R.id.btnScheduleStart);
         btnScheduleEnd = findViewById(R.id.btnScheduleEnd);
         tvScheduleSummary = findViewById(R.id.tvScheduleSummary);
@@ -76,21 +79,19 @@ public class SettingsActivity extends Activity {
             waitingForExactAlarm = false;
             if (ScheduleManager.canScheduleExact(this)) {
                 binding = true;
-                swSchedule.setChecked(true);
+                swAutoStart.setChecked(true);
                 binding = false;
-                prefs.setScheduleEnabled(true);
+                prefs.setScheduleAutoStartEnabled(true);
                 ScheduleManager.onScheduleChanged(this);
-                Toast.makeText(this, "“闹钟和提醒”权限已开启，定时守护已启用",
+                Toast.makeText(this, "“闹钟和提醒”权限已开启，每日自动启动已启用",
                         Toast.LENGTH_LONG).show();
             } else {
-                Toast.makeText(this, "未获得“闹钟和提醒”权限，定时守护未启用",
+                Toast.makeText(this, "未获得“闹钟和提醒”权限，每日自动启动未启用",
                         Toast.LENGTH_LONG).show();
             }
         }
         updateScheduleLabels();
-        if (prefs.scheduleEnabled()) {
-            ScheduleManager.reschedule(this);
-        }
+        ScheduleManager.reschedule(this);
     }
 
     @Override
@@ -101,7 +102,7 @@ public class SettingsActivity extends Activity {
                     || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                     == PackageManager.PERMISSION_GRANTED;
             if (granted) {
-                WearableBeacon.test(this, prefs.wearableSilent());
+                WearableBeacon.test(this, prefs.wearableSilent(), prefs.vibrationMode());
                 Toast.makeText(this, "通知权限已开启，测试通知已发送", Toast.LENGTH_LONG).show();
             } else {
                 Toast.makeText(this, "没有通知权限，手环无法收到提醒", Toast.LENGTH_LONG).show();
@@ -131,7 +132,15 @@ public class SettingsActivity extends Activity {
         swTone.setChecked(prefs.tone());
         swWearable.setChecked(prefs.wearable());
         swWearableSilent.setChecked(prefs.wearableSilent());
-        swSchedule.setChecked(prefs.scheduleEnabled());
+        swAutoStart.setChecked(prefs.scheduleAutoStartEnabled());
+        swAutoStop.setChecked(prefs.scheduleAutoStopEnabled());
+
+        int timerMinutes = prefs.timerStopMinutes();
+        rgTimerStop.check(timerMinutes == 30 ? R.id.rbTimer30
+                : timerMinutes == 60 ? R.id.rbTimer60
+                : timerMinutes == 90 ? R.id.rbTimer90
+                : timerMinutes == 120 ? R.id.rbTimer120
+                : timerMinutes == 180 ? R.id.rbTimer180 : R.id.rbTimerOff);
 
         updateNoiseLabel();
         updateCooldownLabel();
@@ -192,7 +201,7 @@ public class SettingsActivity extends Activity {
         findViewById(R.id.btnTestVibrationMode).setOnClickListener(v ->
                 AlertPlayer.testVibration(this, prefs.vibrationMode()));
 
-        swSchedule.setOnCheckedChangeListener((button, checked) -> {
+        swAutoStart.setOnCheckedChangeListener((button, checked) -> {
             if (binding) {
                 return;
             }
@@ -200,16 +209,36 @@ public class SettingsActivity extends Activity {
                 binding = true;
                 button.setChecked(false);
                 binding = false;
-                prefs.setScheduleEnabled(false);
+                prefs.setScheduleAutoStartEnabled(false);
                 Toast.makeText(this,
-                        "请先允许本应用使用“闹钟和提醒”，再重新开启定时守护",
+                        "请先允许本应用使用“闹钟和提醒”，再重新开启每日自动启动",
                         Toast.LENGTH_LONG).show();
                 waitingForExactAlarm = true;
                 requestExactAlarmPermission();
                 return;
             }
-            prefs.setScheduleEnabled(checked);
+            prefs.setScheduleAutoStartEnabled(checked);
             ScheduleManager.onScheduleChanged(this);
+            updateScheduleLabels();
+        });
+
+        swAutoStop.setOnCheckedChangeListener((button, checked) -> {
+            if (binding) {
+                return;
+            }
+            prefs.setScheduleAutoStopEnabled(checked);
+            ScheduleManager.onScheduleChanged(this);
+            updateScheduleLabels();
+        });
+
+        rgTimerStop.setOnCheckedChangeListener((group, checkedId) -> {
+            if (binding) {
+                return;
+            }
+            prefs.setTimerStopMinutes(timerMinutesFor(checkedId));
+            if (Live.running) {
+                ScheduleManager.onGuardStarted(this, true);
+            }
             updateScheduleLabels();
         });
 
@@ -225,14 +254,14 @@ public class SettingsActivity extends Activity {
                 Toast.makeText(this, "请先允许通知，再点一次测试", Toast.LENGTH_LONG).show();
                 return;
             }
-            WearableBeacon.test(this, prefs.wearableSilent());
+            WearableBeacon.test(this, prefs.wearableSilent(), prefs.vibrationMode());
             Toast.makeText(this, "已发送测试通知，看手腕是否振动", Toast.LENGTH_LONG).show();
         });
 
         findViewById(R.id.btnMiFitness).setOnClickListener(v ->
-                openApp("com.mi.health", "com.xiaomi.hm.health"));
+                openApp("小米运动健康", "com.mi.health", "com.xiaomi.hm.health"));
         findViewById(R.id.btnHuaweiHealth).setOnClickListener(v ->
-                openApp("com.huawei.health", "com.huawei.health.wear"));
+                openApp("华为运动健康", "com.huawei.health", "com.huawei.health.wear"));
 
         findViewById(R.id.btnNotificationSettings).setOnClickListener(v ->
                 openNotificationSettings());
@@ -271,32 +300,71 @@ public class SettingsActivity extends Activity {
                 prefs.setScheduleEndMinute(value);
             }
             updateScheduleLabels();
-            if (prefs.scheduleEnabled()) {
-                ScheduleManager.onScheduleChanged(this);
-            }
+            ScheduleManager.onScheduleChanged(this);
         }, current / 60, current % 60, true).show();
     }
 
     private void updateScheduleLabels() {
         String start = ScheduleManager.formatTime(prefs.scheduleStartMinute());
         String end = ScheduleManager.formatTime(prefs.scheduleEndMinute());
-        btnScheduleStart.setText("开启 " + start);
-        btnScheduleEnd.setText("关闭 " + end);
-        if (prefs.scheduleEnabled()) {
-            if (!ScheduleManager.canScheduleExact(this)) {
-                tvScheduleSummary.setText("定时守护需要“闹钟和提醒”权限。请关闭后重新开启定时守护，并按提示授权。");
-                tvScheduleSummary.setTextColor(getColor(R.color.warn));
-                return;
-            }
-            boolean crossesMidnight = prefs.scheduleEndMinute() < prefs.scheduleStartMinute();
-            tvScheduleSummary.setText("每天 " + start + " 自动开启，" + end + " 自动关闭"
-                    + (crossesMidnight ? "（跨午夜）" : "")
-                    + "。需要更轻的提醒时可选择上方“轻”。");
-            tvScheduleSummary.setTextColor(getColor(R.color.ok));
-        } else {
-            tvScheduleSummary.setText("定时守护未启用。设置后只会在指定时段自动开启和关闭。");
-            tvScheduleSummary.setTextColor(getColor(R.color.text_dim));
+        btnScheduleStart.setText("每天 " + start + " 自动开启");
+        btnScheduleEnd.setText("每天 " + end + " 自动关闭");
+
+        boolean autoStart = prefs.scheduleAutoStartEnabled();
+        boolean autoStop = prefs.scheduleAutoStopEnabled();
+        int timerMinutes = prefs.timerStopMinutes();
+        if (autoStart && !ScheduleManager.canScheduleExact(this)) {
+            tvScheduleSummary.setText("每日自动启动需要“闹钟和提醒”权限，请重新开启自动启动并按提示授权。");
+            tvScheduleSummary.setTextColor(getColor(R.color.warn));
+            return;
         }
+
+        StringBuilder summary = new StringBuilder();
+        if (autoStart) {
+            summary.append("每日 ").append(start).append(" 自动开启");
+        }
+        if (autoStop) {
+            if (summary.length() > 0) {
+                summary.append("；");
+            }
+            summary.append("每日 ").append(end).append(" 自动关闭");
+        }
+        if (timerMinutes > 0) {
+            if (summary.length() > 0) {
+                summary.append("；");
+            }
+            summary.append("每次运行 ").append(timerMinutes).append(" 分钟后关闭");
+        }
+        if (summary.length() == 0) {
+            tvScheduleSummary.setText("自动开启、自动关闭和计时关闭均未启用。");
+            tvScheduleSummary.setTextColor(getColor(R.color.text_dim));
+        } else {
+            boolean approximate = !ScheduleManager.canScheduleExact(this)
+                    && (autoStop || timerMinutes > 0);
+            tvScheduleSummary.setText(summary + "。手动开启时，自动关闭和计时关闭同样有效。"
+                    + (approximate ? " 未授予“闹钟和提醒”权限，执行时间可能延迟。" : ""));
+            tvScheduleSummary.setTextColor(getColor(
+                    approximate ? R.color.warn : R.color.ok));
+        }
+    }
+
+    private int timerMinutesFor(int checkedId) {
+        if (checkedId == R.id.rbTimer30) {
+            return 30;
+        }
+        if (checkedId == R.id.rbTimer60) {
+            return 60;
+        }
+        if (checkedId == R.id.rbTimer90) {
+            return 90;
+        }
+        if (checkedId == R.id.rbTimer120) {
+            return 120;
+        }
+        if (checkedId == R.id.rbTimer180) {
+            return 180;
+        }
+        return 0;
     }
 
     private void updateNoiseLabel() {
@@ -309,7 +377,7 @@ public class SettingsActivity extends Activity {
                 "两次提醒最短间隔：%d 秒", prefs.cooldownSec()));
     }
 
-    private void openApp(String... packages) {
+    private void openApp(String displayName, String... packages) {
         for (String pkg : packages) {
             Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
             if (i != null) {
@@ -318,10 +386,14 @@ public class SettingsActivity extends Activity {
             }
         }
         try {
+            Toast.makeText(this, "未安装本机应用，正在浏览器搜索官方下载",
+                    Toast.LENGTH_LONG).show();
             startActivity(new Intent(Intent.ACTION_VIEW,
-                    Uri.parse("market://search?q=小米运动健康")));
+                    Uri.parse("https://www.bing.com/search?q="
+                            + Uri.encode(displayName + " 官方下载"))));
         } catch (Throwable t) {
-            Toast.makeText(this, "未找到应用，请手动打开官方 App 配置通知转发", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "未找到应用，请手动搜索该品牌的官方运动健康 App",
+                    Toast.LENGTH_LONG).show();
         }
     }
 

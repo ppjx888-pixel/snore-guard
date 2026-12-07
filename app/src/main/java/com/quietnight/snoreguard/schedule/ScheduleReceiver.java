@@ -9,8 +9,10 @@ public class ScheduleReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         String action = intent == null ? null : intent.getAction();
-        if (ScheduleManager.ACTION_SCHEDULE_TICK.equals(action)) {
-            ScheduleManager.applyAlarm(context);
+        if (ScheduleManager.ACTION_AUTO_START.equals(action)
+                || ScheduleManager.ACTION_AUTO_STOP.equals(action)
+                || ScheduleManager.ACTION_TIMER_STOP.equals(action)) {
+            ScheduleManager.applyAlarm(context, action);
         } else {
             ScheduleManager.onSystemEvent(context);
         }

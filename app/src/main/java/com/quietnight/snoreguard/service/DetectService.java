@@ -23,6 +23,7 @@ import com.quietnight.snoreguard.audio.AudioEngine;
 import com.quietnight.snoreguard.audio.SnoreDetector;
 import com.quietnight.snoreguard.data.Db;
 import com.quietnight.snoreguard.data.Prefs;
+import com.quietnight.snoreguard.schedule.ScheduleManager;
 import com.quietnight.snoreguard.util.Live;
 
 import java.util.concurrent.ExecutorService;
@@ -60,6 +61,7 @@ public class DetectService extends Service implements AudioEngine.Callback {
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? ACTION_START : intent.getAction();
         if (ACTION_STOP.equals(action)) {
+            ScheduleManager.onGuardStopped(this);
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -76,6 +78,8 @@ public class DetectService extends Service implements AudioEngine.Callback {
             engine.start();
             Live.running = true;
             Live.lastMessage = "守护中";
+            boolean freshStart = intent != null && ACTION_START.equals(intent.getAction());
+            ScheduleManager.onGuardStarted(this, freshStart);
             Log.i(TAG, "detection started");
         }
 
@@ -167,7 +171,9 @@ public class DetectService extends Service implements AudioEngine.Callback {
         if (prefs.vibrate()) {
             muteMs = Math.max(muteMs, AlertPlayer.vibrationDurationMs(prefs.vibrationMode()));
         }
-        if (prefs.tone() || (prefs.wearable() && !prefs.wearableSilent())) {
+        if (prefs.wearable() && !prefs.wearableSilent()) {
+            muteMs = Math.max(muteMs, 5_200L);
+        } else if (prefs.tone()) {
             muteMs = Math.max(muteMs, 2500L);
         }
         if (muteMs > 0L) {
@@ -241,12 +247,14 @@ public class DetectService extends Service implements AudioEngine.Callback {
     public void onDestroy() {
         Log.i(TAG, "service destroying");
         Live.running = false;
+        ScheduleManager.onGuardStopped(this);
         stopForeground(STOP_FOREGROUND_REMOVE);
         if (engine != null) {
             engine.stop();
             engine = null;
         }
         AlertPlayer.cancelVibration(this);
+        WearableBeacon.cancelBurst();
         if (wakeLock != null && wakeLock.isHeld()) {
             try {
                 wakeLock.release();

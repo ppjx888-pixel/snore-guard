@@ -37,6 +37,13 @@ public final class ScheduleRules {
         return best;
     }
 
+    public static long nextDailyOccurrence(long now, int minute) {
+        Calendar base = Calendar.getInstance();
+        base.setTimeInMillis(now);
+        long today = timeOnDay(base, 0, minute, now);
+        return today != Long.MAX_VALUE ? today : timeOnDay(base, 1, minute, now);
+    }
+
     public static String formatMinute(int minute) {
         int normalized = ((minute % 1440) + 1440) % 1440;
         return String.format(Locale.US, "%02d:%02d", normalized / 60, normalized % 60);

@@ -20,7 +20,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="0dp"
-            android:text="夜间提醒强度" />
+            android:text="夜间提醒强度（手机 + 手环）" />
 
         <RadioGroup
             android:id="@+id/rgVibration"
@@ -59,6 +59,12 @@
                 android:textSize="15sp" />
         </RadioGroup>
 
+        <TextView
+            style="@style/Text.Hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="手机使用不同的渐强波形；手环分别发送 2 / 3 / 4 轮通知。" />
+
         <Button
             android:id="@+id/btnTestVibrationMode"
             style="@style/Btn.Tonal"
@@ -71,44 +77,42 @@
             style="@style/Text.Section"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="定时守护" />
+            android:text="定时与自动结束" />
 
         <Switch
-            android:id="@+id/swSchedule"
+            android:id="@+id/swAutoStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
-            android:text="按时间自动开启和关闭"
+            android:text="每天自动开启"
             android:textColor="@color/text"
             android:textSize="15sp" />
 
-        <LinearLayout
+        <Button
+            android:id="@+id/btnScheduleStart"
+            style="@style/Btn.Outline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="每天 23:00 自动开启" />
+
+        <Switch
+            android:id="@+id/swAutoStop"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:orientation="horizontal">
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="每天自动关闭（手动开启也适用）"
+            android:textColor="@color/text"
+            android:textSize="15sp" />
 
-            <Button
-                android:id="@+id/btnScheduleStart"
-                style="@style/Btn.Outline"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="开启 23:00" />
-
-            <Space
-                android:layout_width="10dp"
-                android:layout_height="1dp" />
-
-            <Button
-                android:id="@+id/btnScheduleEnd"
-                style="@style/Btn.Outline"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="关闭 07:00" />
-        </LinearLayout>
+        <Button
+            android:id="@+id/btnScheduleEnd"
+            style="@style/Btn.Outline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="每天 07:00 自动关闭" />
 
         <TextView
             android:id="@+id/tvScheduleSummary"
@@ -116,7 +120,74 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="只在你设定的时段自动运行，结束时间早于开始时间时会跨午夜。" />
+            android:text="自动开启与自动关闭可独立启用。只开自动关闭时，也可先手动开启守护。" />
+
+        <TextView
+            style="@style/Text.Section"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="本次运行计时关闭" />
+
+        <RadioGroup
+            android:id="@+id/rgTimerStop"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/rbTimerOff"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="不限制"
+                android:textColor="@color/text"
+                android:textSize="15sp" />
+
+            <RadioButton
+                android:id="@+id/rbTimer30"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="30 分钟后自动关闭"
+                android:textColor="@color/text"
+                android:textSize="15sp" />
+
+            <RadioButton
+                android:id="@+id/rbTimer60"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="1 小时后自动关闭"
+                android:textColor="@color/text"
+                android:textSize="15sp" />
+
+            <RadioButton
+                android:id="@+id/rbTimer90"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="1.5 小时后自动关闭"
+                android:textColor="@color/text"
+                android:textSize="15sp" />
+
+            <RadioButton
+                android:id="@+id/rbTimer120"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="2 小时后自动关闭"
+                android:textColor="@color/text"
+                android:textSize="15sp" />
+
+            <RadioButton
+                android:id="@+id/rbTimer180"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="3 小时后自动关闭"
+                android:textColor="@color/text"
+                android:textSize="15sp" />
+        </RadioGroup>
+
+        <TextView
+            style="@style/Text.Hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="计时从每次守护开启时重新计算；如果每日自动关闭更早，则按更早的时间结束。" />
 
         <TextView
             style="@style/Text.Section"
@@ -294,7 +365,7 @@
             style="@style/Text.Hint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="小米/华为/Amazfit 手环不开放直接控制接口，本应用通过「通知转发」让手环振动：\n\n1. 确保手环与官方 App（小米运动健康 / 华为运动健康 / Zepp）保持连接\n2. 在官方 App 的通知设置里，允许转发「静夜守护」的通知\n3. 手机系统设置里，允许本应用发送通知\n4. 点下面的「测试手环」，手腕有振动即成功" />
+            android:text="小米/华为/Amazfit 手环不开放直接控制接口，本应用通过「通知转发」让手环振动：\n\n1. 确保手环与官方 App（小米运动健康 / 华为运动健康 / Zepp）保持连接\n2. 在官方 App 的通知设置里，允许转发「静夜守护」的通知\n3. 手机系统设置里，允许本应用发送通知\n4. 点下面的「测试手环」，手腕有振动即成功\n\n手环重复次数会随上方轻/标准/强变化；触发频率由下方“两次提醒最短间隔”控制。" />
 
         <LinearLayout
             android:layout_width="match_parent"

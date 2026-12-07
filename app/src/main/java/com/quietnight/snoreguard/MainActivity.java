@@ -232,14 +232,29 @@ public class MainActivity extends Activity {
     private void updateQuickSettings() {
         String level = prefs.vibrationMode() == Prefs.VIB_GENTLE ? "轻"
                 : prefs.vibrationMode() == Prefs.VIB_STRONG ? "强" : "标准";
-        String schedule;
-        if (prefs.scheduleEnabled()) {
-            schedule = ScheduleManager.formatTime(prefs.scheduleStartMinute()) + "–"
-                    + ScheduleManager.formatTime(prefs.scheduleEndMinute());
-        } else {
-            schedule = "未启用";
+        StringBuilder schedule = new StringBuilder();
+        if (prefs.scheduleAutoStartEnabled()) {
+            schedule.append("开 ")
+                    .append(ScheduleManager.formatTime(prefs.scheduleStartMinute()));
         }
-        btnQuickSettings.setText("提醒强度：" + level + " · 定时守护：" + schedule + "  点此调整");
+        if (prefs.scheduleAutoStopEnabled()) {
+            if (schedule.length() > 0) {
+                schedule.append(" · ");
+            }
+            schedule.append("关 ")
+                    .append(ScheduleManager.formatTime(prefs.scheduleEndMinute()));
+        }
+        if (prefs.timerStopMinutes() > 0) {
+            if (schedule.length() > 0) {
+                schedule.append(" · ");
+            }
+            schedule.append("计时 ").append(prefs.timerStopMinutes()).append(" 分钟");
+        }
+        if (schedule.length() == 0) {
+            schedule.append("未启用");
+        }
+        btnQuickSettings.setText("提醒强度：" + level + " · 自动启停/计时：" + schedule
+                + "  点此调整");
     }
 
     private void updateTip() {
