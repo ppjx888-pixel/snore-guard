@@ -5,8 +5,8 @@
 无账号、无网络请求、无后端，所有数据只存在本机 SQLite。
 工程**零第三方依赖**（纯 Android framework API，Java + XML），APK 约 75 KB。
 
-> 当前版本：**v1.5**
-> 现成安装包：`SnoreGuard-v1.5-debug.apk`（debug 签名，可直接 `adb install`）
+> 当前版本：**v1.5.1**
+> 现成安装包：`SnoreGuard-v1.5.1-debug.apk`（debug 签名，可直接 `adb install`）
 > 版本更新见 `CHANGELOG.md`。
 
 ---
@@ -128,6 +128,11 @@ app/src/main/java/com/quietnight/snoreguard/
 - 录音保存在应用私有目录，不申请外部存储权限，也不随 Android 云备份。
 - 记录与录音可随时在「设置 → 清空全部记录」同时删除。
 - Android 系统云备份与设备迁移已明确禁用。
+
+## v1.5.1 更新
+
+- 每次提醒后立即更新守护报告统计。
+- 即使守护进程异常结束，已经发生的事件仍会保留在最近一次报告中。
 
 ## v1.5 更新
 

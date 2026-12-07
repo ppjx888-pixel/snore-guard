@@ -81,6 +81,21 @@ public class Db extends SQLiteOpenHelper {
                 new String[]{String.valueOf(sessionId)});
     }
 
+    public void updateSessionProgress(long sessionId, int eventCount, int snoreCount,
+                                      int noiseCount, float maxDbfs, int clipCount) {
+        if (sessionId <= 0) {
+            return;
+        }
+        ContentValues cv = new ContentValues();
+        cv.put("event_count", eventCount);
+        cv.put("snore_count", snoreCount);
+        cv.put("noise_count", noiseCount);
+        cv.put("max_dbfs", maxDbfs);
+        cv.put("clip_count", clipCount);
+        getWritableDatabase().update("sessions", cv, "_id=?",
+                new String[]{String.valueOf(sessionId)});
+    }
+
     public void insert(long ts, int type, float dbfs, int durationMs, int strength,
                        long sessionId, String clipPath) {
         ContentValues cv = new ContentValues();

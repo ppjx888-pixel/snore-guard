@@ -223,9 +223,16 @@ public class DetectService extends Service implements AudioEngine.Callback {
             sessionNoises++;
         }
         sessionMaxDbfs = Math.max(sessionMaxDbfs, dbfs);
+        final int currentEvents = sessionEvents;
+        final int currentSnores = sessionSnores;
+        final int currentNoises = sessionNoises;
+        final int currentClips = sessionClips;
+        final float currentMaxDbfs = sessionMaxDbfs;
         io.execute(() -> {
             try {
                 db.insert(now, type, dbfs, dur, strength, currentSession, currentClipPath);
+                db.updateSessionProgress(currentSession, currentEvents, currentSnores,
+                        currentNoises, currentMaxDbfs, currentClips);
             } catch (Throwable t) {
                 Log.w(TAG, "db insert failed", t);
             }
