@@ -1,0 +1,30 @@
+# Android / Gradle build output
+.gradle/
+app/build/
+build/
+build.log
+captures/
+.cxx/
+.externalNativeBuild/
+local.properties
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# Signing material
+*.jks
+*.keystore
+*.p12
+
+# Private operational handover
+HANDOVER.md
+
+# Older local APK copies
+SnoreGuard-v1.0-debug.apk
+SnoreGuard-v1.1-debug.apk
+
+# OS metadata
+.DS_Store
+Thumbs.db

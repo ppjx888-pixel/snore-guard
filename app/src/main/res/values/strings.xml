@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">静夜守护</string>
+    <string name="title_settings">设置</string>
+    <string name="title_history">守护记录</string>
+
+    <string name="home_subtitle">鼾声 &amp; 噪音监测 · 数据只保存在本机</string>
+    <string name="label_state_off">未开启</string>
+    <string name="label_state_on">守护中</string>
+    <string name="label_db_unit">dBFS</string>
+    <string name="switch_start">开启夜间守护</string>
+    <string name="btn_history">守护记录</string>
+    <string name="btn_settings">设置</string>
+
+    <string name="tip_battery">为了让手动或定时守护稳定运行，请在系统设置里允许本应用「忽略电池优化」，并允许后台活动。建议插上充电器，屏幕朝下放在床头。</string>
+    <string name="tip_battery_action">点此关闭电池优化限制</string>
+
+    <string name="channel_detect">守护状态</string>
+    <string name="channel_band">手环提醒</string>
+</resources>

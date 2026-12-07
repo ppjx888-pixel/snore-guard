@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#7C9CFF</color>
+    <color name="brand_dark">#5A7BEA</color>
+    <color name="bg">#0B0F1A</color>
+    <color name="surface">#161C2C</color>
+    <color name="surface_2">#1F2637</color>
+    <color name="text">#E8ECF7</color>
+    <color name="text_dim">#93A0BE</color>
+    <color name="ok">#4CD9A4</color>
+    <color name="warn">#FF8A6B</color>
+    <color name="track">#2A3348</color>
+</resources>
