@@ -100,7 +100,7 @@ export JAVA_HOME=/path/to/jdk17
 app/src/main/java/com/quietnight/snoreguard/
 ├── MainActivity.java          主页：开关、实时音量、状态
 ├── HistoryActivity.java       记录与统计
-├── SettingsActivity.java      灵敏度/模式/阈值/提醒方式/手环引导
+├── SettingsActivity.java      提醒强度、独立定时、灵敏度、阈值与手环设置
 ├── audio/
 │   ├── AudioEngine.java       16kHz 采集线程
 │   ├── SnoreDetector.java     鼾声判定核心
@@ -108,7 +108,11 @@ app/src/main/java/com/quietnight/snoreguard/
 ├── service/DetectService.java 前台服务 + 唤醒锁 + 通知
 ├── alert/
 │   ├── AlertPlayer.java       振动波形 + 提示音
-│   └── WearableBeacon.java    手环通知桥
+│   └── WearableBeacon.java    手环多轮通知桥
+├── schedule/
+│   ├── ScheduleManager.java   独立自动启停与本次计时关闭
+│   ├── ScheduleReceiver.java  定时启停广播
+│   └── ScheduleRules.java     下一次定时时间计算
 ├── data/
 │   ├── Prefs.java             设置项
 │   └── Db.java                事件 SQLite 存储
@@ -121,6 +125,19 @@ app/src/main/java/com/quietnight/snoreguard/
 - 音频只在内存中处理，**不保存录音文件**，只保存"时间 + 响度 + 时长"。
 - 记录可随时在「设置 → 清空全部记录」删除。
 - Android 系统云备份与设备迁移已明确禁用。
+
+## v1.3 更新
+
+- “小米运动健康”和“华为运动健康”分别按各自包名启动，不再共用小米商店。
+- 对应品牌 App 未安装时，改为在浏览器搜索该品牌的官方下载。
+- 手机与手环共用轻、标准、强三档提醒强度。
+- 手环分别发送 2、3、4 轮通知，重复间隔和持续时间随强度变化。
+- 手环测试按钮会执行当前强度对应的完整多轮提醒。
+- “每天自动开启”和“每天自动关闭”改为独立开关。
+- 支持只手动开启，并使用每日自动关闭。
+- 新增本次运行 30、60、90、120、180 分钟计时关闭。
+- 每日自动关闭与计时关闭同时启用时，以先到的时间结束。
+- 首页快捷入口会分别显示自动启动、自动关闭和计时关闭状态。
 
 ## v1.2 更新
 
