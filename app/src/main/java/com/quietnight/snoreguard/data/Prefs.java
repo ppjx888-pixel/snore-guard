@@ -106,6 +106,25 @@ public class Prefs {
         sp.edit().putInt("vibration_mode", mode).apply();
     }
 
+    // ---------- 事件录音 ----------
+    public boolean keepClips() {
+        return sp.getBoolean("keep_clips", false);
+    }
+
+    public void setKeepClips(boolean keep) {
+        sp.edit().putBoolean("keep_clips", keep).apply();
+    }
+
+    public int clipSeconds() {
+        int value = sp.getInt("clip_seconds", 10);
+        return value == 5 || value == 10 || value == 20 ? value : 10;
+    }
+
+    public void setClipSeconds(int seconds) {
+        int normalized = seconds == 5 || seconds == 10 || seconds == 20 ? seconds : 10;
+        sp.edit().putInt("clip_seconds", normalized).apply();
+    }
+
     // ---------- 定时守护 ----------
     public boolean scheduleAutoStartEnabled() {
         return sp.getBoolean("schedule_auto_start",

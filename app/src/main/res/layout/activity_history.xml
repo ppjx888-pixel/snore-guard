@@ -34,6 +34,25 @@
                 android:text="最近 7 天：0 次 · 累计 0 分钟"
                 android:textColor="@color/text_dim"
                 android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tvReportTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="最近一次守护报告"
+                android:textColor="@color/brand"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tvReportBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:lineSpacingExtra="3dp"
+                android:text="还没有守护报告"
+                android:textColor="@color/text_dim"
+                android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
 

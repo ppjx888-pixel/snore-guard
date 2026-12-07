@@ -193,6 +193,62 @@
             style="@style/Text.Section"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:text="检测报告与录音" />
+
+        <Switch
+            android:id="@+id/swKeepClips"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="保留触发事件录音（默认关闭）"
+            android:textColor="@color/text"
+            android:textSize="15sp" />
+
+        <RadioGroup
+            android:id="@+id/rgClipLength"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/rbClip5"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="5 秒"
+                android:textColor="@color/text"
+                android:textSize="14sp" />
+
+            <RadioButton
+                android:id="@+id/rbClip10"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="10 秒"
+                android:textColor="@color/text"
+                android:textSize="14sp" />
+
+            <RadioButton
+                android:id="@+id/rbClip20"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="20 秒"
+                android:textColor="@color/text"
+                android:textSize="14sp" />
+        </RadioGroup>
+
+        <TextView
+            style="@style/Text.Hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="只在提醒触发时保存一段事件录音，不会保留整晚音频。文件保存在应用私有目录，不随云备份，最多保留约 200 MB。" />
+
+        <TextView
+            style="@style/Text.Section"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:text="灵敏度" />
 
         <RadioGroup

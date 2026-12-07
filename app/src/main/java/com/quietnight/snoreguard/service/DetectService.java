@@ -20,6 +20,7 @@ import com.quietnight.snoreguard.R;
 import com.quietnight.snoreguard.alert.AlertPlayer;
 import com.quietnight.snoreguard.alert.WearableBeacon;
 import com.quietnight.snoreguard.audio.AudioEngine;
+import com.quietnight.snoreguard.audio.ClipStore;
 import com.quietnight.snoreguard.audio.SnoreDetector;
 import com.quietnight.snoreguard.data.Db;
 import com.quietnight.snoreguard.data.Prefs;
@@ -28,6 +29,8 @@ import com.quietnight.snoreguard.util.Live;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+
+import java.io.File;
 
 /**
  * 前台服务：持锁 + 常驻通知，保证整夜采集不被系统回收。
@@ -47,6 +50,13 @@ public class DetectService extends Service implements AudioEngine.Callback {
     private PowerManager.WakeLock wakeLock;
     private ExecutorService io;
     private long lastAlertAt;
+    private long sessionId;
+    private int sessionEvents;
+    private int sessionSnores;
+    private int sessionNoises;
+    private int sessionClips;
+    private float sessionMaxDbfs = -100f;
+    private boolean sessionFinished;
 
     @Override
     public void onCreate() {
@@ -74,6 +84,13 @@ public class DetectService extends Service implements AudioEngine.Callback {
         if (engine == null) {
             Live.resetSession();
             AlertPlayer.resetSession();
+            sessionId = db.startSession(System.currentTimeMillis(), prefs.mode(), prefs.sensitivity());
+            sessionEvents = 0;
+            sessionSnores = 0;
+            sessionNoises = 0;
+            sessionClips = 0;
+            sessionMaxDbfs = -100f;
+            sessionFinished = false;
             engine = new AudioEngine(prefs, this);
             engine.start();
             Live.running = true;
@@ -167,6 +184,16 @@ public class DetectService extends Service implements AudioEngine.Callback {
         }
         Live.lastMessage = reason;
 
+        String clipPath = null;
+        if (prefs.keepClips()) {
+            String typeName = f.triggerType == 1 ? "snore" : "noise";
+            File clip = ClipStore.newClip(this, now, typeName);
+            if (engine.startClip(clip, prefs.clipSeconds() * 1000)) {
+                clipPath = clip.getAbsolutePath();
+                sessionClips++;
+            }
+        }
+
         long muteMs = 0L;
         if (prefs.vibrate()) {
             muteMs = Math.max(muteMs, AlertPlayer.vibrationDurationMs(prefs.vibrationMode()));
@@ -187,9 +214,18 @@ public class DetectService extends Service implements AudioEngine.Callback {
         final float dbfs = f.dbfs;
         final int dur = f.durationMs;
         final int strength = f.strength;
+        final long currentSession = sessionId;
+        final String currentClipPath = clipPath;
+        sessionEvents++;
+        if (type == Live.EVENT_SNORE) {
+            sessionSnores++;
+        } else {
+            sessionNoises++;
+        }
+        sessionMaxDbfs = Math.max(sessionMaxDbfs, dbfs);
         io.execute(() -> {
             try {
-                db.insert(now, type, dbfs, dur, strength);
+                db.insert(now, type, dbfs, dur, strength, currentSession, currentClipPath);
             } catch (Throwable t) {
                 Log.w(TAG, "db insert failed", t);
             }
@@ -253,6 +289,7 @@ public class DetectService extends Service implements AudioEngine.Callback {
             engine.stop();
             engine = null;
         }
+        closeSession();
         AlertPlayer.cancelVibration(this);
         WearableBeacon.cancelBurst();
         if (wakeLock != null && wakeLock.isHeld()) {
@@ -271,5 +308,15 @@ public class DetectService extends Service implements AudioEngine.Callback {
     @Override
     public IBinder onBind(Intent intent) {
         return null;
+    }
+
+    private void closeSession() {
+        if (sessionFinished || sessionId <= 0) {
+            return;
+        }
+        sessionFinished = true;
+        long id = sessionId;
+        db.finishSession(id, System.currentTimeMillis(), sessionEvents, sessionSnores,
+                sessionNoises, sessionMaxDbfs, sessionClips);
     }
 }

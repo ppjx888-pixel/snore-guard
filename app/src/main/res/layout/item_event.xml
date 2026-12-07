@@ -46,4 +46,22 @@
         android:text="●●●"
         android:textColor="@color/brand"
         android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/tvPlayClip"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_marginLeft="10dp"
+        android:background="@drawable/bg_btn_tonal"
+        android:clickable="true"
+        android:focusable="true"
+        android:paddingLeft="9dp"
+        android:paddingTop="7dp"
+        android:paddingRight="9dp"
+        android:paddingBottom="7dp"
+        android:text="▶"
+        android:textColor="@color/brand"
+        android:textSize="12sp"
+        android:visibility="gone" />
 </LinearLayout>

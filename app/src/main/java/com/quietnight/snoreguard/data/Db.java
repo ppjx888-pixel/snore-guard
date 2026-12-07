@@ -13,7 +13,7 @@ import java.util.List;
 public class Db extends SQLiteOpenHelper {
 
     private static final String NAME = "snore_events.db";
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
 
     public Db(Context ctx) {
         super(ctx.getApplicationContext(), NAME, null, VERSION);
@@ -27,23 +27,70 @@ public class Db extends SQLiteOpenHelper {
                 + "type INTEGER NOT NULL,"
                 + "dbfs REAL NOT NULL,"
                 + "duration_ms INTEGER NOT NULL,"
-                + "strength INTEGER NOT NULL)");
+                + "strength INTEGER NOT NULL,"
+                + "session_id INTEGER NOT NULL DEFAULT 0,"
+                + "clip_path TEXT)");
         db.execSQL("CREATE INDEX idx_events_ts ON events(ts)");
+        createSessionsTable(db);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS events");
-        onCreate(db);
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE events ADD COLUMN session_id INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE events ADD COLUMN clip_path TEXT");
+            createSessionsTable(db);
+        }
     }
 
-    public void insert(long ts, int type, float dbfs, int durationMs, int strength) {
+    private void createSessionsTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS sessions ("
+                + "_id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                + "start_ts INTEGER NOT NULL,"
+                + "end_ts INTEGER NOT NULL DEFAULT 0,"
+                + "event_count INTEGER NOT NULL DEFAULT 0,"
+                + "snore_count INTEGER NOT NULL DEFAULT 0,"
+                + "noise_count INTEGER NOT NULL DEFAULT 0,"
+                + "max_dbfs REAL NOT NULL DEFAULT -100,"
+                + "clip_count INTEGER NOT NULL DEFAULT 0,"
+                + "mode INTEGER NOT NULL DEFAULT 2,"
+                + "sensitivity INTEGER NOT NULL DEFAULT 1)");
+    }
+
+    public long startSession(long ts, int mode, int sensitivity) {
+        ContentValues cv = new ContentValues();
+        cv.put("start_ts", ts);
+        cv.put("mode", mode);
+        cv.put("sensitivity", sensitivity);
+        return getWritableDatabase().insert("sessions", null, cv);
+    }
+
+    public void finishSession(long sessionId, long endTs, int eventCount, int snoreCount,
+                              int noiseCount, float maxDbfs, int clipCount) {
+        if (sessionId <= 0) {
+            return;
+        }
+        ContentValues cv = new ContentValues();
+        cv.put("end_ts", endTs);
+        cv.put("event_count", eventCount);
+        cv.put("snore_count", snoreCount);
+        cv.put("noise_count", noiseCount);
+        cv.put("max_dbfs", maxDbfs);
+        cv.put("clip_count", clipCount);
+        getWritableDatabase().update("sessions", cv, "_id=?",
+                new String[]{String.valueOf(sessionId)});
+    }
+
+    public void insert(long ts, int type, float dbfs, int durationMs, int strength,
+                       long sessionId, String clipPath) {
         ContentValues cv = new ContentValues();
         cv.put("ts", ts);
         cv.put("type", type);
         cv.put("dbfs", dbfs);
         cv.put("duration_ms", durationMs);
         cv.put("strength", strength);
+        cv.put("session_id", sessionId);
+        cv.put("clip_path", clipPath);
         getWritableDatabase().insert("events", null, cv);
     }
 
@@ -53,6 +100,8 @@ public class Db extends SQLiteOpenHelper {
         public float dbfs;
         public int durationMs;
         public int strength;
+        public long sessionId;
+        public String clipPath;
     }
 
     public List<Event> recent(int limit) {
@@ -67,6 +116,9 @@ public class Db extends SQLiteOpenHelper {
                 e.dbfs = c.getFloat(c.getColumnIndexOrThrow("dbfs"));
                 e.durationMs = c.getInt(c.getColumnIndexOrThrow("duration_ms"));
                 e.strength = c.getInt(c.getColumnIndexOrThrow("strength"));
+                e.sessionId = c.getLong(c.getColumnIndexOrThrow("session_id"));
+                int clipIndex = c.getColumnIndexOrThrow("clip_path");
+                e.clipPath = c.isNull(clipIndex) ? null : c.getString(clipIndex);
                 out.add(e);
             }
         } finally {
@@ -85,6 +137,43 @@ public class Db extends SQLiteOpenHelper {
         }
     }
 
+    public static class Session {
+        public long id;
+        public long startTs;
+        public long endTs;
+        public int eventCount;
+        public int snoreCount;
+        public int noiseCount;
+        public float maxDbfs;
+        public int clipCount;
+        public int mode;
+        public int sensitivity;
+    }
+
+    public Session latestSession() {
+        Cursor c = getReadableDatabase().query("sessions", null, null, null,
+                null, null, "start_ts DESC", "1");
+        try {
+            if (!c.moveToFirst()) {
+                return null;
+            }
+            Session s = new Session();
+            s.id = c.getLong(c.getColumnIndexOrThrow("_id"));
+            s.startTs = c.getLong(c.getColumnIndexOrThrow("start_ts"));
+            s.endTs = c.getLong(c.getColumnIndexOrThrow("end_ts"));
+            s.eventCount = c.getInt(c.getColumnIndexOrThrow("event_count"));
+            s.snoreCount = c.getInt(c.getColumnIndexOrThrow("snore_count"));
+            s.noiseCount = c.getInt(c.getColumnIndexOrThrow("noise_count"));
+            s.maxDbfs = c.getFloat(c.getColumnIndexOrThrow("max_dbfs"));
+            s.clipCount = c.getInt(c.getColumnIndexOrThrow("clip_count"));
+            s.mode = c.getInt(c.getColumnIndexOrThrow("mode"));
+            s.sensitivity = c.getInt(c.getColumnIndexOrThrow("sensitivity"));
+            return s;
+        } finally {
+            c.close();
+        }
+    }
+
     /** 平均持续时间之和，用于统计"被打扰的时长"。 */
     public long totalDurationSince(long since) {
         Cursor c = getReadableDatabase().rawQuery(
@@ -97,6 +186,8 @@ public class Db extends SQLiteOpenHelper {
     }
 
     public void deleteAll() {
-        getWritableDatabase().delete("events", null, null);
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete("events", null, null);
+        db.delete("sessions", null, null);
     }
 }

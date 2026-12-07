@@ -21,6 +21,7 @@ import android.widget.Toast;
 
 import com.quietnight.snoreguard.alert.AlertPlayer;
 import com.quietnight.snoreguard.alert.WearableBeacon;
+import com.quietnight.snoreguard.audio.ClipStore;
 import com.quietnight.snoreguard.data.Db;
 import com.quietnight.snoreguard.data.Prefs;
 import com.quietnight.snoreguard.schedule.ScheduleManager;
@@ -37,11 +38,12 @@ public class SettingsActivity extends Activity {
     private boolean binding;
     private boolean waitingForExactAlarm;
 
-    private RadioGroup rgSens, rgMode, rgVibration, rgTimerStop;
+    private RadioGroup rgSens, rgMode, rgVibration, rgTimerStop, rgClipLength;
     private SeekBar sbNoise, sbCooldown;
     private TextView tvNoiseLabel, tvCooldownLabel, btnScheduleStart, btnScheduleEnd,
             tvScheduleSummary;
-    private Switch swVibrate, swTone, swWearable, swWearableSilent, swAutoStart, swAutoStop;
+    private Switch swVibrate, swTone, swWearable, swWearableSilent, swAutoStart, swAutoStop,
+            swKeepClips;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,6 +56,7 @@ public class SettingsActivity extends Activity {
         rgMode = findViewById(R.id.rgMode);
         rgVibration = findViewById(R.id.rgVibration);
         rgTimerStop = findViewById(R.id.rgTimerStop);
+        rgClipLength = findViewById(R.id.rgClipLength);
         sbNoise = findViewById(R.id.sbNoise);
         sbCooldown = findViewById(R.id.sbCooldown);
         tvNoiseLabel = findViewById(R.id.tvNoiseLabel);
@@ -64,6 +67,7 @@ public class SettingsActivity extends Activity {
         swWearableSilent = findViewById(R.id.swWearableSilent);
         swAutoStart = findViewById(R.id.swAutoStart);
         swAutoStop = findViewById(R.id.swAutoStop);
+        swKeepClips = findViewById(R.id.swKeepClips);
         btnScheduleStart = findViewById(R.id.btnScheduleStart);
         btnScheduleEnd = findViewById(R.id.btnScheduleEnd);
         tvScheduleSummary = findViewById(R.id.tvScheduleSummary);
@@ -134,6 +138,10 @@ public class SettingsActivity extends Activity {
         swWearableSilent.setChecked(prefs.wearableSilent());
         swAutoStart.setChecked(prefs.scheduleAutoStartEnabled());
         swAutoStop.setChecked(prefs.scheduleAutoStopEnabled());
+        swKeepClips.setChecked(prefs.keepClips());
+        int clipSeconds = prefs.clipSeconds();
+        rgClipLength.check(clipSeconds == 5 ? R.id.rbClip5
+                : clipSeconds == 20 ? R.id.rbClip20 : R.id.rbClip10);
 
         int timerMinutes = prefs.timerStopMinutes();
         rgTimerStop.check(timerMinutes == 30 ? R.id.rbTimer30
@@ -197,6 +205,14 @@ public class SettingsActivity extends Activity {
         swTone.setOnCheckedChangeListener((b, checked) -> prefs.setTone(checked));
         swWearable.setOnCheckedChangeListener((b, checked) -> prefs.setWearable(checked));
         swWearableSilent.setOnCheckedChangeListener((b, checked) -> prefs.setWearableSilent(checked));
+        swKeepClips.setOnCheckedChangeListener((b, checked) -> prefs.setKeepClips(checked));
+        rgClipLength.setOnCheckedChangeListener((group, checkedId) -> {
+            if (binding) {
+                return;
+            }
+            prefs.setClipSeconds(checkedId == R.id.rbClip5 ? 5
+                    : checkedId == R.id.rbClip20 ? 20 : 10);
+        });
 
         findViewById(R.id.btnTestVibrationMode).setOnClickListener(v ->
                 AlertPlayer.testVibration(this, prefs.vibrationMode()));
@@ -276,10 +292,11 @@ public class SettingsActivity extends Activity {
         findViewById(R.id.btnClearData).setOnClickListener(v ->
                 new AlertDialog.Builder(this)
                         .setTitle("清空全部记录？")
-                        .setMessage("本地的鼾声记录会被删除，设置不受影响。")
+                        .setMessage("本地的守护报告、事件记录和保留录音都会被删除，设置不受影响。")
                         .setNegativeButton("取消", null)
                         .setPositiveButton("清空", (d, w) -> {
                             db.deleteAll();
+                            ClipStore.deleteAll(this);
                             Toast.makeText(this, "已清空", Toast.LENGTH_SHORT).show();
                         })
                         .show());
