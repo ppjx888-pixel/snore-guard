@@ -20,7 +20,6 @@ public class SnoreDetector {
     public static final int FRAME = 800;
     private static final int FFT_N = 1024;
     private static final float BIN_HZ = (float) SAMPLE_RATE / FFT_N; // 7.8125
-    private static final int CONFIRM_FRAMES = 3;
 
     private static final int LOW_BIN_FROM = 5;    // ~39Hz
     private static final int LOW_BIN_TO = 38;     // ~297Hz 低频能量统计范围
@@ -127,6 +126,8 @@ public class SnoreDetector {
         }
 
         float excessThr = prefs.excessThreshold();
+        int snoreConfirmFrames = Math.max(3, prefs.snoreConfirmMs() / 100);
+        int noiseConfirmFrames = Math.max(3, prefs.noiseConfirmMs() / 100);
         int mode = prefs.mode();
         boolean snoreEnabled = mode != Prefs.MODE_NOISE;
         boolean noiseEnabled = mode != Prefs.MODE_SNORE;
@@ -201,15 +202,16 @@ public class SnoreDetector {
         long cooldownMs = prefs.cooldownSec() * 1000L;
         boolean ready = now >= cooldownUntil;
 
-        if (snoreEnabled && candidateRun >= CONFIRM_FRAMES && ready) {
+        if (snoreEnabled && candidateRun >= snoreConfirmFrames && ready) {
             f.trigger = true;
             f.triggerType = 1;
             f.durationMs = candidateRun * 100;
-            f.strength = candidateRun >= 10 ? 3 : (candidateRun >= 6 ? 2 : 1);
+            f.strength = candidateRun >= snoreConfirmFrames + 7 ? 3
+                    : (candidateRun >= snoreConfirmFrames + 3 ? 2 : 1);
             cooldownUntil = now + cooldownMs;
             candidateRun = 0;
             noiseRun = 0;
-        } else if (!snoreEnabled && noiseEnabled && noiseRun >= CONFIRM_FRAMES && ready) {
+        } else if (!snoreEnabled && noiseEnabled && noiseRun >= noiseConfirmFrames && ready) {
             f.trigger = true;
             f.triggerType = 2;
             f.durationMs = noiseRun * 100;
@@ -217,7 +219,7 @@ public class SnoreDetector {
             cooldownUntil = now + cooldownMs;
             noiseRun = 0;
         } else if (snoreEnabled && noiseEnabled && !f.snoreCandidate
-                && noiseRun >= CONFIRM_FRAMES && ready) {
+                && noiseRun >= noiseConfirmFrames && ready) {
             // 又响又不是鼾声（比如说话、电视）→ 也提醒，但强度低一档
             f.trigger = true;
             f.triggerType = 2;

@@ -20,6 +20,74 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="0dp"
+            android:text="检测预设" />
+
+        <TextView
+            android:id="@+id/tvPresetSummary"
+            style="@style/Text.Hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="当前：自定义参数" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnBuiltInPresets"
+                style="@style/Btn.Tonal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="切换内置预设" />
+
+            <Space
+                android:layout_width="10dp"
+                android:layout_height="1dp" />
+
+            <Button
+                android:id="@+id/btnMyPresets"
+                style="@style/Btn.Outline"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="应用我的预设" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnSavePreset"
+                style="@style/Btn.Outline"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="保存当前参数" />
+
+            <Space
+                android:layout_width="10dp"
+                android:layout_height="1dp" />
+
+            <Button
+                android:id="@+id/btnResetPreset"
+                style="@style/Btn.Outline"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="恢复标准默认" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Text.Section"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="0dp"
             android:text="夜间提醒强度（手机 + 手环）" />
 
         <RadioGroup
@@ -287,6 +355,40 @@
                 android:textColor="@color/text"
                 android:textSize="15sp" />
         </RadioGroup>
+
+        <TextView
+            android:id="@+id/tvSnoreConfirmLabel"
+            style="@style/Text.Section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="鼾声最短持续：800 ms" />
+
+        <SeekBar
+            android:id="@+id/sbSnoreConfirm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="17"
+            android:progress="5" />
+
+        <TextView
+            style="@style/Text.Hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="越长越不容易被拿东西、放手机或打哈欠误触，但也可能漏掉短鼾声。" />
+
+        <TextView
+            android:id="@+id/tvNoiseConfirmLabel"
+            style="@style/Text.Section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="噪音最短持续：300 ms" />
+
+        <SeekBar
+            android:id="@+id/sbNoiseConfirm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="17"
+            android:progress="0" />
 
         <TextView
             style="@style/Text.Section"

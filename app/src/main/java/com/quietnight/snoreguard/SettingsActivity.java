@@ -23,7 +23,9 @@ import com.quietnight.snoreguard.alert.AlertPlayer;
 import com.quietnight.snoreguard.alert.WearableBeacon;
 import com.quietnight.snoreguard.audio.ClipStore;
 import com.quietnight.snoreguard.data.Db;
+import com.quietnight.snoreguard.data.DetectionPreset;
 import com.quietnight.snoreguard.data.Prefs;
+import com.quietnight.snoreguard.data.PresetStore;
 import com.quietnight.snoreguard.schedule.ScheduleManager;
 import com.quietnight.snoreguard.util.Live;
 
@@ -35,13 +37,15 @@ public class SettingsActivity extends Activity {
 
     private Prefs prefs;
     private Db db;
+    private PresetStore presetStore;
     private boolean binding;
     private boolean waitingForExactAlarm;
+    private String currentPresetLabel = "自定义参数";
 
     private RadioGroup rgSens, rgMode, rgVibration, rgTimerStop, rgClipLength;
-    private SeekBar sbNoise, sbCooldown;
-    private TextView tvNoiseLabel, tvCooldownLabel, btnScheduleStart, btnScheduleEnd,
-            tvScheduleSummary;
+    private SeekBar sbNoise, sbCooldown, sbSnoreConfirm, sbNoiseConfirm;
+    private TextView tvNoiseLabel, tvCooldownLabel, tvSnoreConfirmLabel, tvNoiseConfirmLabel,
+            btnScheduleStart, btnScheduleEnd, tvScheduleSummary, tvPresetSummary;
     private Switch swVibrate, swTone, swWearable, swWearableSilent, swWearableLong,
             swAutoStart, swAutoStop, swKeepClips;
 
@@ -51,6 +55,7 @@ public class SettingsActivity extends Activity {
         setContentView(R.layout.activity_settings);
         prefs = new Prefs(this);
         db = new Db(this);
+        presetStore = new PresetStore(this);
 
         rgSens = findViewById(R.id.rgSens);
         rgMode = findViewById(R.id.rgMode);
@@ -59,8 +64,12 @@ public class SettingsActivity extends Activity {
         rgClipLength = findViewById(R.id.rgClipLength);
         sbNoise = findViewById(R.id.sbNoise);
         sbCooldown = findViewById(R.id.sbCooldown);
+        sbSnoreConfirm = findViewById(R.id.sbSnoreConfirm);
+        sbNoiseConfirm = findViewById(R.id.sbNoiseConfirm);
         tvNoiseLabel = findViewById(R.id.tvNoiseLabel);
         tvCooldownLabel = findViewById(R.id.tvCooldownLabel);
+        tvSnoreConfirmLabel = findViewById(R.id.tvSnoreConfirmLabel);
+        tvNoiseConfirmLabel = findViewById(R.id.tvNoiseConfirmLabel);
         swVibrate = findViewById(R.id.swVibrate);
         swTone = findViewById(R.id.swTone);
         swWearable = findViewById(R.id.swWearable);
@@ -72,6 +81,7 @@ public class SettingsActivity extends Activity {
         btnScheduleStart = findViewById(R.id.btnScheduleStart);
         btnScheduleEnd = findViewById(R.id.btnScheduleEnd);
         tvScheduleSummary = findViewById(R.id.tvScheduleSummary);
+        tvPresetSummary = findViewById(R.id.tvPresetSummary);
 
         bindValues();
         bindListeners();
@@ -133,6 +143,8 @@ public class SettingsActivity extends Activity {
 
         sbNoise.setProgress(prefs.noiseThreshold() - 6);
         sbCooldown.setProgress(prefs.cooldownSec() - 5);
+        sbSnoreConfirm.setProgress(prefs.snoreConfirmMs() / 100 - 3);
+        sbNoiseConfirm.setProgress(prefs.noiseConfirmMs() / 100 - 3);
 
         swVibrate.setChecked(prefs.vibrate());
         swTone.setChecked(prefs.tone());
@@ -155,12 +167,21 @@ public class SettingsActivity extends Activity {
 
         updateNoiseLabel();
         updateCooldownLabel();
+        updateConfirmLabels();
+        updatePresetSummary();
         updateScheduleLabels();
 
         binding = false;
     }
 
     private void bindListeners() {
+        findViewById(R.id.btnBuiltInPresets).setOnClickListener(v -> showBuiltInPresets());
+        findViewById(R.id.btnMyPresets).setOnClickListener(v -> showCustomPresets());
+        findViewById(R.id.btnSavePreset).setOnClickListener(v -> showSavePreset());
+        findViewById(R.id.btnResetPreset).setOnClickListener(v -> {
+            applyPreset(presetStore.builtIn(PresetStore.BALANCED), "标准");
+        });
+
         rgSens.setOnCheckedChangeListener((group, checkedId) -> {
             if (binding) {
                 return;
@@ -168,6 +189,7 @@ public class SettingsActivity extends Activity {
             int sens = checkedId == R.id.rbSensLow ? Prefs.SENS_LOW
                     : checkedId == R.id.rbSensHigh ? Prefs.SENS_HIGH : Prefs.SENS_MED;
             prefs.setSensitivity(sens);
+            markCustom();
         });
 
         rgMode.setOnCheckedChangeListener((group, checkedId) -> {
@@ -177,6 +199,7 @@ public class SettingsActivity extends Activity {
             int mode = checkedId == R.id.rbModeSnore ? Prefs.MODE_SNORE
                     : checkedId == R.id.rbModeNoise ? Prefs.MODE_NOISE : Prefs.MODE_BOTH;
             prefs.setMode(mode);
+            markCustom();
         });
 
         rgVibration.setOnCheckedChangeListener((group, checkedId) -> {
@@ -186,21 +209,54 @@ public class SettingsActivity extends Activity {
             int mode = checkedId == R.id.rbVibGentle ? Prefs.VIB_GENTLE
                     : checkedId == R.id.rbVibStrong ? Prefs.VIB_STRONG : Prefs.VIB_STANDARD;
             prefs.setVibrationMode(mode);
+            markCustom();
         });
 
         sbNoise.setOnSeekBarChangeListener(new SimpleSeekListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (binding) {
+                    return;
+                }
                 prefs.setNoiseThreshold(progress + 6);
                 updateNoiseLabel();
+                markCustom();
             }
         });
 
         sbCooldown.setOnSeekBarChangeListener(new SimpleSeekListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (binding) {
+                    return;
+                }
                 prefs.setCooldownSec(progress + 5);
                 updateCooldownLabel();
+                markCustom();
+            }
+        });
+
+        sbSnoreConfirm.setOnSeekBarChangeListener(new SimpleSeekListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (binding) {
+                    return;
+                }
+                prefs.setSnoreConfirmMs((progress + 3) * 100);
+                updateConfirmLabels();
+                markCustom();
+            }
+        });
+
+        sbNoiseConfirm.setOnSeekBarChangeListener(new SimpleSeekListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (binding) {
+                    return;
+                }
+                prefs.setNoiseConfirmMs((progress + 3) * 100);
+                updateConfirmLabels();
+                markCustom();
             }
         });
 
@@ -307,6 +363,73 @@ public class SettingsActivity extends Activity {
                         .show());
     }
 
+    private void showBuiltInPresets() {
+        String[] items = {
+                "防误触：鼾声 1.6 秒，适合容易误报的环境",
+                "标准：鼾声 0.8 秒，日常推荐",
+                "高灵敏：鼾声 0.5 秒，适合轻微鼾声"
+        };
+        new AlertDialog.Builder(this)
+                .setTitle("切换内置检测预设")
+                .setItems(items, (dialog, which) -> {
+                    int id = which == 0 ? PresetStore.LOW_FALSE_POSITIVE
+                            : (which == 2 ? PresetStore.SENSITIVE : PresetStore.BALANCED);
+                    applyPreset(presetStore.builtIn(id), presetStore.builtInName(id));
+                })
+                .show();
+    }
+
+    private void showCustomPresets() {
+        String[] items = new String[PresetStore.CUSTOM_COUNT];
+        for (int i = 0; i < items.length; i++) {
+            items[i] = presetStore.customName(i)
+                    + (presetStore.hasCustom(i) ? "" : "（未保存）");
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("应用我的检测预设")
+                .setItems(items, (dialog, which) -> {
+                    DetectionPreset preset = presetStore.custom(which);
+                    if (preset == null) {
+                        Toast.makeText(this, "该预设尚未保存", Toast.LENGTH_SHORT).show();
+                    } else {
+                        applyPreset(preset, presetStore.customName(which));
+                    }
+                })
+                .show();
+    }
+
+    private void showSavePreset() {
+        String[] items = new String[PresetStore.CUSTOM_COUNT];
+        for (int i = 0; i < items.length; i++) {
+            items[i] = "保存到 " + presetStore.customName(i)
+                    + (presetStore.hasCustom(i) ? "（覆盖已有预设）" : "");
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("保存当前检测参数")
+                .setItems(items, (dialog, which) -> {
+                    presetStore.saveCustom(which);
+                    Toast.makeText(this, "已保存到 " + presetStore.customName(which),
+                            Toast.LENGTH_SHORT).show();
+                })
+                .show();
+    }
+
+    private void applyPreset(DetectionPreset preset, String label) {
+        currentPresetLabel = label;
+        preset.apply(prefs);
+        bindValues();
+        Toast.makeText(this, "已应用预设：" + label, Toast.LENGTH_SHORT).show();
+    }
+
+    private void markCustom() {
+        currentPresetLabel = "自定义参数（未保存）";
+        updatePresetSummary();
+    }
+
+    private void updatePresetSummary() {
+        tvPresetSummary.setText("当前：" + currentPresetLabel);
+    }
+
     private void showTimePicker(boolean start) {
         int current = start ? prefs.scheduleStartMinute() : prefs.scheduleEndMinute();
         new TimePickerDialog(this, (view, hour, minute) -> {
@@ -397,6 +520,11 @@ public class SettingsActivity extends Activity {
     private void updateCooldownLabel() {
         tvCooldownLabel.setText(String.format(Locale.US,
                 "两次提醒最短间隔：%d 秒", prefs.cooldownSec()));
+    }
+
+    private void updateConfirmLabels() {
+        tvSnoreConfirmLabel.setText("鼾声最短持续：" + prefs.snoreConfirmMs() + " ms");
+        tvNoiseConfirmLabel.setText("噪音最短持续：" + prefs.noiseConfirmMs() + " ms");
     }
 
     private void openApp(String displayName, String... packages) {

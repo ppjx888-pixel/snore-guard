@@ -65,6 +65,27 @@ public class Prefs {
         sp.edit().putInt("noise_db", db).apply();
     }
 
+    public int snoreConfirmMs() {
+        return clampConfirmMs(sp.getInt("snore_confirm_ms", 800));
+    }
+
+    public void setSnoreConfirmMs(int ms) {
+        sp.edit().putInt("snore_confirm_ms", clampConfirmMs(ms)).apply();
+    }
+
+    public int noiseConfirmMs() {
+        return clampConfirmMs(sp.getInt("noise_confirm_ms", 300));
+    }
+
+    public void setNoiseConfirmMs(int ms) {
+        sp.edit().putInt("noise_confirm_ms", clampConfirmMs(ms)).apply();
+    }
+
+    private int clampConfirmMs(int ms) {
+        int normalized = Math.max(300, Math.min(2000, ms));
+        return (normalized / 100) * 100;
+    }
+
     // ---------- 提醒方式 ----------
     public boolean vibrate() {
         return sp.getBoolean("vibrate", true);
